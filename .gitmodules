@@ -1,0 +1,9 @@
+[submodule "apps/animeko"]
+	path = apps/animeko
+	url = https://github.com/bahattab/Animeko-Watching-Anime.git
+[submodule "apps/auto-bangumi"]
+	path = apps/auto-bangumi
+	url = https://github.com/bahattab/Auto-Bangumi.git
+[submodule "apps/anich"]
+	path = apps/anich
+	url = https://github.com/Sle2p/AniCh.git
