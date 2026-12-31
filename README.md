@@ -37,64 +37,39 @@ flowchart LR
     JF -->|Jellyfin data source| ANI[Animeko]
 ```
 
-Animeko already supports [Jellyfin](https://jellyfin.org), and Auto-Bangumi names files the way Jellyfin expects.
-`compose.yaml` runs the three server programs together, so neither app needs changes.
+Animeko already supports [Jellyfin](https://jellyfin.org), and Auto-Bangumi names files the way Jellyfin expects. All three
+server programs are ordinary programs on your computer. The steps below are for Windows 10 and 11; for other systems, see
+Auto-Bangumi's [local deployment guide](https://github.com/bahattab/Auto-Bangumi/blob/main/docs/deploy/local.md).
 
-### 1. Start the server
+### 1. Set up qBittorrent
 
-You need Git and [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
+1. Install [qBittorrent](https://www.qbittorrent.org/download).
+2. In **Tools → Options → Web UI**, turn on the Web UI on port `8080` and set a username and password.
 
-```bash
-git clone https://github.com/bahattab/AABA-Online-Anime.git
-```
+### 2. Set up Auto-Bangumi
 
-```bash
-cd AABA-Online-Anime
-```
+1. Download [`AutoBangumi.exe`](https://github.com/bahattab/Auto-Bangumi/releases/download/windows-4.0.2/AutoBangumi.exe) and double-click it.
+   Windows may show a warning because the file has no code-signing certificate.
+2. Your browser opens <http://127.0.0.1:7892>. Complete the wizard with these downloader values:
 
-```bash
-git submodule update --init --depth 1 apps/auto-bangumi
-```
+   | Field | Value |
+   |---|---|
+   | Type | qBittorrent |
+   | Host | `127.0.0.1:8080` |
+   | Username and password | Those of qBittorrent, from step 1 |
+   | Download path | A folder for your episodes, for example `C:\Anime\Bangumi` |
 
-```bash
-docker compose up -d --build
-```
+3. Add the RSS feeds of the series you follow.
 
-Episodes go to `data/media`. To change the folder, the time zone or the file owner, copy `.env.example` to `.env` and edit it
-before you start the server.
+### 3. Set up Jellyfin
 
-### 2. Set up qBittorrent
-
-1. Show its temporary password:
-
-   ```bash
-   docker compose logs qbittorrent
-   ```
-
-2. Open <http://localhost:8080>, sign in as `admin`, and set your own password in the Web UI options.
-
-### 3. Set up Auto-Bangumi
-
-Open <http://localhost:7892> and complete the wizard with these downloader values:
-
-| Field | Value |
-|---|---|
-| Type | qBittorrent |
-| Host | `qbittorrent:8080` |
-| Username and password | Those of qBittorrent, from step 2 |
-| Download path | `/downloads/Bangumi` |
-
-Then add the RSS feeds of the series you follow.
-
-### 4. Set up Jellyfin
-
-1. Open <http://localhost:8096> and create a user.
-2. Add a library of type **Shows** with the folder `/media/Bangumi`. The folder appears after the first download.
+1. Install [Jellyfin](https://jellyfin.org/downloads/server), open <http://localhost:8096> and create a user.
+2. Add a library of type **Shows** with the download folder from step 2.
 
 To make new episodes appear sooner, create an API key in the Jellyfin dashboard. In Auto-Bangumi, open the
-**Media library refresh** plugin and enter that key with the address `http://jellyfin:8096`.
+**Media library refresh** plugin and enter that key with the address `http://127.0.0.1:8096`.
 
-### 5. Connect Animeko
+### 4. Connect Animeko
 
 In Animeko, open **Settings → Data Source Management**, add **Jellyfin**, and enter:
 
@@ -102,12 +77,27 @@ In Animeko, open **Settings → Data Source Management**, add **Jellyfin**, and 
 |---|---|
 | Server address | `http://localhost:8096` on the same computer, or `http://<computer's IP address>:8096` on a phone |
 | Authentication | `usernamePassword` |
-| Username and password | Those of Jellyfin, from step 4 |
+| Username and password | Those of Jellyfin, from step 3 |
 
 Your downloaded episodes now appear among Animeko's sources.
 
-> **Network access:** the Auto-Bangumi and qBittorrent pages open only on the computer that runs them. Jellyfin is open to your
-> local network so that phones can reach it. Do not expose it to the internet over plain HTTP.
+### 5. Use the "Auto download" button
+
+Animeko versions that have the **Auto download** button on a show's page can subscribe for you, without copying RSS feeds:
+
+1. In Auto-Bangumi's settings, open **Users & Access** and create an API token with the **API** scope.
+2. In Animeko, press **Auto download**, and enter the token and the address `http://localhost:7892`.
+3. Pick a result and press **Download**.
+
+To use the button on a phone, Auto-Bangumi must accept connections from your network. Close it, open Command Prompt in its
+folder, and start it like this:
+
+```bat
+set "HOST=0.0.0.0" && AutoBangumi.exe
+```
+
+Then enter `http://<computer's IP address>:7892` on the phone. Do this only on a network you trust, and do not expose any
+of these programs to the internet over plain HTTP.
 
 ## The projects
 
@@ -136,7 +126,7 @@ Downloads and organises anime from RSS feeds. This is a fork of [EstrellaXD/Auto
 - Works with qBittorrent and aria2, and accepts plugins.
 - Interface in English, Arabic and Simplified Chinese.
 
-It also runs on Windows without Docker, as a single `.exe` file.
+It runs on Windows as a single `.exe` file.
 
 [Full description](https://github.com/bahattab/Auto-Bangumi#readme) ·
 [Downloads](https://github.com/bahattab/Auto-Bangumi/releases)
@@ -162,8 +152,6 @@ while its releases are newer.
 | `apps/animeko` | Animeko source code (submodule), the default app |
 | `apps/auto-bangumi` | Auto-Bangumi source code (submodule) |
 | `apps/anich` | AniCh source code (submodule) |
-| `compose.yaml` | The companion server |
-| `docker/auto-bangumi.Dockerfile` | Builds the Auto-Bangumi fork, with its Arabic interface |
 
 Each project stays in its own repository; this one records which version of each to use. To get the source code of all three:
 
@@ -173,33 +161,24 @@ git submodule update --init --depth 1
 
 ## Updating
 
-Get the latest version of this repository:
+- **Animeko:** install the [latest release](https://github.com/bahattab/Animeko-Watching-Anime/releases/latest).
+- **Auto-Bangumi:** close it, replace `AutoBangumi.exe` with the one from the [releases](https://github.com/bahattab/Auto-Bangumi/releases), and start it again. Your settings stay.
 
-```bash
-git pull
-```
+## Credits
 
-Get the matching Auto-Bangumi version:
-
-```bash
-git submodule update --init --depth 1 apps/auto-bangumi
-```
-
-Rebuild and restart the server:
-
-```bash
-docker compose up -d --build
-```
-
-Do not use the update button inside Auto-Bangumi: it installs the original project's version, without this fork's changes.
+- **[AniCh](https://github.com/Sle2p/AniCh)** by [Sle2p](https://github.com/Sle2p)
+- **[Animeko](https://github.com/open-ani/animeko)** by OpenAni and its contributors
+- **[Auto_Bangumi](https://github.com/EstrellaXD/Auto_Bangumi)** by EstrellaXD and its contributors
+- [qBittorrent](https://www.qbittorrent.org) and [Jellyfin](https://jellyfin.org), used by the companion server
 
 ## Licences
 
-The [MIT licence](LICENSE) of this repository covers only its own files: the server setup and the documentation.
+The [MIT licence](LICENSE) of this repository covers only its own files.
 Each project under `apps/` keeps its own licence and copyright:
 
 - **Animeko:** [AGPL-3.0](https://github.com/bahattab/Animeko-Watching-Anime/blob/main/LICENSE.txt)
 - **Auto-Bangumi:** [MIT](https://github.com/bahattab/Auto-Bangumi/blob/main/LICENSE)
-- **AniCh:** its repository states no licence, so all rights stay with its author. This repository only links to it.
+- **AniCh:** its repository states no licence, so all rights stay with its author. It is included as a link to the
+  original repository, not as a copy.
 
 This repository contains no video. Download only what the law in your country allows.
