@@ -41,69 +41,35 @@ flowchart LR
 
 <div dir="rtl">
 
-يدعم Animeko خادم [Jellyfin](https://jellyfin.org) أصلًا، ويسمّي Auto-Bangumi الملفات بالطريقة التي يفهمها Jellyfin. يشغّل الملف `compose.yaml` برامج الخادم الثلاثة معًا، فلا يحتاج أي من التطبيقين إلى تعديل.
+يدعم Animeko خادم [Jellyfin](https://jellyfin.org) أصلًا، ويسمّي Auto-Bangumi الملفات بالطريقة التي يفهمها Jellyfin. وبرامج الخادم الثلاثة برامج عادية على حاسوبك. الخطوات أدناه لنظامي Windows 10 و11، وللأنظمة الأخرى راجع [دليل التشغيل المحلي](https://github.com/bahattab/Auto-Bangumi/blob/main/docs/deploy/local.md) في Auto-Bangumi.
 
-### 1. تشغيل الخادم
+### 1. إعداد qBittorrent
 
-تحتاج إلى Git و[Docker](https://docs.docker.com/get-docker/) مع Docker Compose.
+1. ثبّت [qBittorrent](https://www.qbittorrent.org/download).
+2. من **Tools ← Options ← Web UI**، فعّل واجهة الويب على المنفذ `8080`، وعيّن اسم مستخدم وكلمة مرور.
 
-</div>
+### 2. إعداد Auto-Bangumi
 
-```bash
-git clone https://github.com/bahattab/AABA-Online-Anime.git
-```
+1. نزّل [`AutoBangumi.exe`](https://github.com/bahattab/Auto-Bangumi/releases/download/windows-4.0.2/AutoBangumi.exe) وانقر عليه نقرًا مزدوجًا. قد يعرض Windows تحذيرًا لأن الملف بلا شهادة توقيع.
+2. يفتح المتصفح <http://127.0.0.1:7892>. أكمل معالج الإعداد بهذه القيم لبرنامج التنزيل:
 
-```bash
-cd AABA-Online-Anime
-```
+   | الحقل | القيمة |
+   |---|---|
+   | النوع | qBittorrent |
+   | المضيف | `127.0.0.1:8080` |
+   | اسم المستخدم وكلمة المرور | بيانات qBittorrent من الخطوة 1 |
+   | مسار التنزيل | مجلد لحلقاتك، مثل `C:\Anime\Bangumi` |
 
-```bash
-git submodule update --init --depth 1 apps/auto-bangumi
-```
+3. أضف خلاصات RSS للأعمال التي تتابعها.
 
-```bash
-docker compose up -d --build
-```
+### 3. إعداد Jellyfin
 
-<div dir="rtl">
+1. ثبّت [Jellyfin](https://jellyfin.org/downloads/server)، وافتح <http://localhost:8096> وأنشئ مستخدمًا.
+2. أضف مكتبة من نوع **Shows** (المسلسلات) بمجلد التنزيل من الخطوة 2.
 
-تُحفظ الحلقات في `data/media`. لتغيير المجلد أو المنطقة الزمنية أو مالك الملفات، انسخ `.env.example` إلى `.env` وعدّله قبل تشغيل الخادم.
+لتظهر الحلقات الجديدة أسرع، أنشئ مفتاح API من لوحة تحكم Jellyfin. ثم افتح إضافة **Media library refresh** في Auto-Bangumi، وأدخل المفتاح مع العنوان `http://127.0.0.1:8096`.
 
-### 2. إعداد qBittorrent
-
-اعرض كلمة المرور المؤقتة:
-
-</div>
-
-```bash
-docker compose logs qbittorrent
-```
-
-<div dir="rtl">
-
-ثم افتح <http://localhost:8080>، وسجّل الدخول باسم `admin`، وعيّن كلمة مرور خاصة بك من خيارات واجهة الويب.
-
-### 3. إعداد Auto-Bangumi
-
-افتح <http://localhost:7892> وأكمل معالج الإعداد بهذه القيم لبرنامج التنزيل:
-
-| الحقل | القيمة |
-|---|---|
-| النوع | qBittorrent |
-| المضيف | `qbittorrent:8080` |
-| اسم المستخدم وكلمة المرور | بيانات qBittorrent من الخطوة 2 |
-| مسار التنزيل | `/downloads/Bangumi` |
-
-ثم أضف خلاصات RSS للأعمال التي تتابعها.
-
-### 4. إعداد Jellyfin
-
-1. افتح <http://localhost:8096> وأنشئ مستخدمًا.
-2. أضف مكتبة من نوع **Shows** (المسلسلات) بالمجلد `/media/Bangumi`. يظهر المجلد بعد أول تنزيل.
-
-لتظهر الحلقات الجديدة أسرع، أنشئ مفتاح API من لوحة تحكم Jellyfin. ثم افتح إضافة **Media library refresh** في Auto-Bangumi، وأدخل المفتاح مع العنوان `http://jellyfin:8096`.
-
-### 5. ربط Animeko
+### 4. ربط Animeko
 
 في Animeko، افتح **الإعدادات ← إدارة مصادر البيانات**، وأضف **Jellyfin**، ثم أدخل:
 
@@ -111,11 +77,29 @@ docker compose logs qbittorrent
 |---|---|
 | عنوان الخادم | `http://localhost:8096` على الحاسوب نفسه، أو `http://<عنوان IP للحاسوب>:8096` على الهاتف |
 | طريقة المصادقة | `usernamePassword` |
-| اسم المستخدم وكلمة المرور | بيانات Jellyfin من الخطوة 4 |
+| اسم المستخدم وكلمة المرور | بيانات Jellyfin من الخطوة 3 |
 
 تظهر حلقاتك المنزّلة الآن بين مصادر Animeko.
 
-> **الوصول عبر الشبكة:** لا تُفتح صفحتا Auto-Bangumi وqBittorrent إلا على الحاسوب الذي يشغّلهما. أما Jellyfin فمتاح لشبكتك المحلية كي تصل إليه الهواتف. لا تتحه للإنترنت عبر HTTP غير المشفّر.
+### 5. استخدام زر «تنزيل تلقائي»
+
+إصدارات Animeko التي تحوي زر **تنزيل تلقائي** في صفحة العمل تشترك نيابةً عنك دون نسخ خلاصات RSS:
+
+1. في إعدادات Auto-Bangumi، افتح **المستخدمون والوصول** وأنشئ رمز API بنطاق **API**.
+2. في Animeko، اضغط **تنزيل تلقائي**، وأدخل الرمز والعنوان `http://localhost:7892`.
+3. اختر نتيجة واضغط **تنزيل**.
+
+لاستخدام الزر من الهاتف، يجب أن يقبل Auto-Bangumi الاتصال من شبكتك. أغلقه، وافتح موجه الأوامر في مجلده، ثم شغّله هكذا:
+
+</div>
+
+```bat
+set "HOST=0.0.0.0" && AutoBangumi.exe
+```
+
+<div dir="rtl">
+
+ثم أدخل `http://<عنوان IP للحاسوب>:7892` في الهاتف. افعل ذلك على شبكة تثق بها فقط، ولا تتح أيًا من هذه البرامج للإنترنت عبر HTTP غير المشفّر.
 
 ## المشاريع
 
@@ -143,7 +127,7 @@ docker compose logs qbittorrent
 - يعمل مع qBittorrent وaria2، ويقبل الإضافات.
 - واجهته بالإنجليزية والعربية والصينية المبسطة.
 
-ويعمل أيضًا على Windows دون Docker، في ملف `.exe` واحد.
+ويعمل على Windows في ملف `.exe` واحد.
 
 [الوصف الكامل](https://github.com/bahattab/Auto-Bangumi#readme) · [التنزيل](https://github.com/bahattab/Auto-Bangumi/releases)
 
@@ -166,8 +150,6 @@ docker compose logs qbittorrent
 | `apps/animeko` | كود Animeko (وحدة فرعية)، التطبيق الافتراضي |
 | `apps/auto-bangumi` | كود Auto-Bangumi (وحدة فرعية) |
 | `apps/anich` | كود AniCh (وحدة فرعية) |
-| `compose.yaml` | الخادم المرافق |
-| `docker/auto-bangumi.Dockerfile` | يبني نسخة Auto-Bangumi المتفرّعة بواجهتها العربية |
 
 يبقى كل مشروع في مستودعه، ويسجّل هذا المستودع الإصدار المستخدم من كل منها. لتنزيل كود المشاريع الثلاثة:
 
@@ -181,45 +163,23 @@ git submodule update --init --depth 1
 
 ## التحديث
 
-نزّل أحدث نسخة من هذا المستودع:
+- **Animeko:** ثبّت [أحدث إصدار](https://github.com/bahattab/Animeko-Watching-Anime/releases/latest).
+- **Auto-Bangumi:** أغلقه، واستبدل بملف `AutoBangumi.exe` الملف الجديد من [الإصدارات](https://github.com/bahattab/Auto-Bangumi/releases)، ثم شغّله. تبقى إعداداتك كما هي.
 
-</div>
+## الشكر والتقدير
 
-```bash
-git pull
-```
-
-<div dir="rtl">
-
-ثم نسخة Auto-Bangumi المطابقة لها:
-
-</div>
-
-```bash
-git submodule update --init --depth 1 apps/auto-bangumi
-```
-
-<div dir="rtl">
-
-ثم أعد بناء الخادم وتشغيله:
-
-</div>
-
-```bash
-docker compose up -d --build
-```
-
-<div dir="rtl">
-
-لا تستخدم زر التحديث داخل Auto-Bangumi، فهو يثبّت نسخة المشروع الأصلي دون تعديلات هذه النسخة.
+- **[AniCh](https://github.com/Sle2p/AniCh)** من [Sle2p](https://github.com/Sle2p)
+- **[Animeko](https://github.com/open-ani/animeko)** من OpenAni والمساهمين فيه
+- **[Auto_Bangumi](https://github.com/EstrellaXD/Auto_Bangumi)** من EstrellaXD والمساهمين فيه
+- [qBittorrent](https://www.qbittorrent.org) و[Jellyfin](https://jellyfin.org)، ويستخدمهما الخادم المرافق
 
 ## الرخص
 
-تغطي [رخصة MIT](LICENSE) الخاصة بهذا المستودع ملفاته هو فقط: إعداد الخادم والتوثيق. ويحتفظ كل مشروع داخل `apps/` برخصته وحقوقه:
+تغطي [رخصة MIT](LICENSE) الخاصة بهذا المستودع ملفاته هو فقط. ويحتفظ كل مشروع داخل `apps/` برخصته وحقوقه:
 
 - **Animeko:** [AGPL-3.0](https://github.com/bahattab/Animeko-Watching-Anime/blob/main/LICENSE.txt)
 - **Auto-Bangumi:** [MIT](https://github.com/bahattab/Auto-Bangumi/blob/main/LICENSE)
-- **AniCh:** لا يذكر مستودعه أي رخصة، فتبقى جميع الحقوق لصاحبه. يكتفي هذا المستودع بالربط إليه.
+- **AniCh:** لا يذكر مستودعه أي رخصة، فتبقى جميع الحقوق لصاحبه. وهو مضمَّن هنا رابطًا إلى مستودعه الأصلي، لا نسخةً منه.
 
 لا يحتوي هذا المستودع على أي فيديو. نزّل فقط ما يسمح به القانون في بلدك.
 
