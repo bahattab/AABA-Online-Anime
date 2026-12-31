@@ -1,0 +1,52 @@
+# Companion server for Animeko, the default app of this repository:
+#   Auto-Bangumi (finds and names episodes) -> qBittorrent (downloads) -> Jellyfin (streams) -> Animeko
+# Setup steps: README.md
+name: aaba
+
+services:
+  auto-bangumi:
+    build:
+      context: apps/auto-bangumi
+      dockerfile: ../../docker/auto-bangumi.Dockerfile
+    image: aaba/auto-bangumi
+    restart: unless-stopped
+    depends_on:
+      - qbittorrent
+    environment:
+      TZ: ${TZ:-UTC}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    volumes:
+      - ./data/auto-bangumi/config:/app/config
+      - ./data/auto-bangumi/data:/app/data
+    ports:
+      - "127.0.0.1:7892:7892"
+
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      WEBUI_PORT: 8080
+    volumes:
+      - ./data/qbittorrent:/config
+      - ${MEDIA_DIR:-./data/media}:/downloads
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./data/jellyfin/config:/config
+      - ./data/jellyfin/cache:/cache
+      - ${MEDIA_DIR:-./data/media}:/media:ro
+    ports:
+      # Open to the local network so that Animeko on a phone or TV can reach it.
+      - "8096:8096"
