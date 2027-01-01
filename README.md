@@ -83,7 +83,7 @@ Your downloaded episodes now appear among Animeko's sources.
 
 ### 5. Use the "Auto download" button
 
-Animeko versions that have the **Auto download** button on a show's page can subscribe for you, without copying RSS feeds:
+In Animeko 1.2 or later, the **Auto download** button on a show's page subscribes for you, without copying RSS feeds:
 
 1. In Auto-Bangumi's settings, open **Users & Access** and create an API token with the **API** scope.
 2. In Animeko, press **Auto download**, and enter the token and the address `http://localhost:7892`.
